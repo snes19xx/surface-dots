@@ -8,6 +8,7 @@ import "bars" as Bars
 import "dock" as Dock
 import "desktop" as Desktop
 import "hub" as SystemHub
+import "surface" as SurfaceApp
 
 ShellRoot {
     // Touching the singleton starts the clipboard watchers at launch
@@ -53,9 +54,12 @@ ShellRoot {
                 Bars.TaskBar {
                     screen: v.modelData
                     drawerOpen: appDrawer.isOpen || wideDrawer.isOpen
+                    hubOpen: hubWindow.visible
+                    surfaceOpen: surfaceWindow.visible
                     onHasWindowsChanged: border.setTopSidesVisible(!hasWindows)
                     onLauncherClicked: isDockMode ? appDrawer.toggle() : wideDrawer.toggle()
                     onRequestHubToggle: v.toggleHub()
+                    onRequestSurfaceToggle: v.toggleSurface()
                 }
             }
 
@@ -73,6 +77,33 @@ ShellRoot {
             readonly property var taskBar: (!v.topStyle && barLoader.item) ? barLoader.item : null
             readonly property rect launcherHole: taskBar ? taskBar.launcherRect : Qt.rect(0, 0, 0, 0)
             readonly property rect clockHole: taskBar ? taskBar.clockRect : Qt.rect(0, 0, 0, 0)
+            readonly property rect batteryHole: taskBar ? taskBar.batteryRect : Qt.rect(0, 0, 0, 0)
+
+            SurfaceApp.Surface {
+                id: surfaceWindow
+                screen: v.modelData
+                toggleHole: v.batteryHole
+            }
+
+            // They share a corner
+            Connections {
+                target: hubWindow
+                function onVisibleChanged() { if (hubWindow.visible) surfaceWindow.close() }
+            }
+            Connections {
+                target: surfaceWindow
+                function onVisibleChanged() {
+                    if (surfaceWindow.visible && hubWindow.visible) hubWindow.closeAll()
+                }
+            }
+
+            function toggleSurface() { surfaceWindow.toggle() }
+
+            GlobalShortcut {
+                name: "surfaceToggle"
+                description: "Toggle Surface"
+                onPressed: if (v.focused) v.toggleSurface()
+            }
 
             SystemHub.HubWindow {
                 id: hubWindow

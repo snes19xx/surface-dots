@@ -27,6 +27,7 @@ PanelWindow {
     // -----------------------------------------------
         signal launcherClicked()
         signal requestHubToggle()
+        signal requestSurfaceToggle()
     
     // -----------------------------------------------
     // STATE MANAGEMENT
@@ -34,17 +35,21 @@ PanelWindow {
         property bool forceDockMode: Lib.Configuration.taskbarForceDockMode
 
         property bool drawerOpen: false
+        property bool hubOpen: false
+        property bool surfaceOpen: false
         property double lastLauncherPress: 0
 
         readonly property bool autoHide: Lib.Configuration.taskbarAutoHide
         // Stops brush-past flicker
         property bool hoverHeld: false
-        readonly property bool revealed: !autoHide || hoverHeld || barHover.hovered || drawerOpen
+        readonly property bool revealed: !autoHide || hoverHeld || barHover.hovered
+            || drawerOpen || hubOpen || surfaceOpen
         readonly property int slideDistance: 40
         property real hiddenPx: revealed ? 0 : slideDistance
         Behavior on hiddenPx { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         property rect launcherRect: Qt.rect(0, 0, 0, 0)
         property rect clockRect: Qt.rect(0, 0, 0, 0)
+        property rect batteryRect: Qt.rect(0, 0, 0, 0)
         property bool hitRectsPending: false
 
         onDrawerOpenChanged: {
@@ -71,6 +76,7 @@ PanelWindow {
         function refreshHitRects() {
             launcherRect = screenRectOf(isDockMode ? dockLauncher : launchRoot)
             clockRect = screenRectOf(isDockMode ? clockContainer : wsClockItem)
+            batteryRect = screenRectOf(isDockMode ? dockBatteryArea : wsBattery)
         }
 
         function scheduleHitRects() {
@@ -91,6 +97,11 @@ PanelWindow {
         function emitHubToggle() {
             refreshHitRects()
             taskbar.requestHubToggle()
+        }
+
+        function emitSurfaceToggle() {
+            refreshHitRects()
+            taskbar.requestSurfaceToggle()
         }
 
         property bool isDockMode: false
@@ -602,7 +613,7 @@ PanelWindow {
                     width: dockBatteryContent.width + 14
                     height: parent.height
                     hoverEnabled: true
-                    onClicked: taskbar.requestHubToggle()
+                    onClicked: taskbar.emitSurfaceToggle()
                     
                     Rectangle {
                         anchors.fill: parent
@@ -1171,8 +1182,12 @@ PanelWindow {
                     
                     // Battery
                     TaskbarItem {
+                    id: wsBattery
                     Layout.preferredWidth: 60
-                    
+                    onClicked: taskbar.emitSurfaceToggle()
+                    onXChanged: taskbar.scheduleHitRects()
+                    onWidthChanged: taskbar.scheduleHitRects()
+
                     icon: batteryState.dynamicIcon
                     text: batteryState.cap + "%"
                     bgColor: pal.bg

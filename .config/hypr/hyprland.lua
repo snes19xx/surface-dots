@@ -239,6 +239,7 @@ hl.gesture({ fingers = 3, direction = "vertical",   action = "fullscreen" })
 -- Hub & Modes
 hl.bind(mod .. " + SPACE", hl.dsp.global("quickshell:hubToggle")) -- QuickShell Hub
 hl.bind(mod .. " + R", hl.dsp.global("quickshell:drawerToggle"))  -- Workspace Drawer
+hl.bind(mod .. " + slash", hl.dsp.global("quickshell:surfaceToggle")) -- Surface
 
 -- Apps
 hl.bind(mod .. " + Q", hl.dsp.exec_cmd("kitty"))
