@@ -377,6 +377,7 @@ PanelWindow {
         if (c.includes ("onlyoffice")) return ""
         if (c.includes ("edge")) return ""
         if (c.includes ("android")) return ""
+        if (c.includes ("teams")) return "󰊻"
 
         return ""
     }
@@ -828,7 +829,70 @@ PanelWindow {
                         }
                     }
                     
-                    // Workspaces
+                    // Workspace 1 has its own button
+                    Item {
+                        id: dashRoot
+                        Layout.preferredWidth: 30
+                        Layout.preferredHeight: 30
+                        Layout.alignment: Qt.AlignVCenter
+
+                        property bool isActive: taskbar.activeWsId === 1
+                        property color gold: pal.activePill
+
+                        scale: (dashPress.pressed ? 0.88 : 1.0) * (dashHover.hovered ? 1.05 : 1.0)
+                        Behavior on scale { Lib.SpringSnappy {} }
+
+                        HoverHandler { id: dashHover }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 9
+                            color: dashRoot.isActive ? dashRoot.gold : (taskbar.isDarkMode ? pal.bg : "transparent")
+                            Behavior on color { ColorAnimation { duration: 160 } }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 9
+                            color: dashRoot.gold
+                            opacity: dashRoot.isActive ? 0.0 : (dashPress.pressed ? 0.22 : (dashHover.hovered ? 0.12 : 0.0))
+                            Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                        }
+
+                        Item {
+                            width: 23; height: 23
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: dashPress.pressed ? 1 : ((dashHover.hovered && !dashRoot.isActive) ? -2 : 0)
+                            Behavior on anchors.verticalCenterOffset { Lib.SpringSnappy { epsilon: 0.25 } }
+
+                            Image {
+                                id: dashIcon
+                                anchors.fill: parent
+                                source: "../lib/dashboard_star.svg"
+                                sourceSize: Qt.size(92, 92)
+                                visible: false
+                            }
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: dashIcon
+                                colorization: 1.0
+                                colorizationColor: dashRoot.isActive ? "#2b3033" : dashRoot.gold
+                                Behavior on colorizationColor { ColorAnimation { duration: 160 } }
+                                antialiasing: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: dashPress
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: {
+                                Lib.Shell.det("hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'")
+                            }
+                        }
+                    }
+
+                    // Workspaces, from 2 onwards
                     Rectangle {
                         id: wsContainer
                         Layout.preferredHeight: 29
@@ -839,14 +903,16 @@ PanelWindow {
                         clip: true
                         
                         property int hoveredId: 0
-                        property var hoveredItem: (hoveredId > 0) ? wsRepeater.itemAt(hoveredId - 1) : null
+                        property var hoveredItem: (hoveredId > 0) ? wsRepeater.itemAt(hoveredId - 2) : null
                         property int pressedId: 0
-                        property var pressedItem: (pressedId > 0) ? wsRepeater.itemAt(pressedId - 1) : null
+                        property var pressedItem: (pressedId > 0) ? wsRepeater.itemAt(pressedId - 2) : null
 
                         Rectangle {
                             id: activePill
                             property int currentId: taskbar.activeWsId
-                            property var targetItem: wsRepeater.itemAt(currentId - 1)
+                            property var targetItem: wsRepeater.itemAt(currentId - 2)
+                            opacity: targetItem ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
                             // pillReady suppresses animation on the initial position set at load
                             property bool pillReady: false
                             Component.onCompleted: Qt.callLater(function() { pillReady = true })
@@ -916,7 +982,7 @@ PanelWindow {
                                 
                                 Item {
                                     id: wsDelegate
-                                    property int wsId: index + 1
+                                    property int wsId: index + 2
                                     property bool isActive: taskbar.activeWsId === wsId
                                     property var wsWindows: hyCache.wsMap[wsId] ?? []
                                     property int winCount: wsWindows.length
@@ -1157,6 +1223,42 @@ PanelWindow {
                                         Behavior on color { ColorAnimation { duration: 150 } }
                                         layer.enabled: true
                                         layer.effect: MultiEffect { maskEnabled: true; maskSource: trayImg; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+                                    }
+
+                                    readonly property string tipText: modelData.tooltipTitle || modelData.title || modelData.id || ""
+                                    property bool tipShown: false
+                                    Timer {
+                                        interval: 400
+                                        running: trayPress.containsMouse && !trayPress.pressed
+                                        onTriggered: trayDelegate.tipShown = true
+                                    }
+                                    Connections {
+                                        target: trayPress
+                                        function onContainsMouseChanged() { if (!trayPress.containsMouse) trayDelegate.tipShown = false }
+                                        function onPressedChanged() { if (trayPress.pressed) trayDelegate.tipShown = false }
+                                    }
+                                    Rectangle {
+                                        visible: opacity > 0.01
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.top: parent.bottom
+                                        anchors.topMargin: 12
+                                        width: tipLabel.implicitWidth + 16
+                                        height: 24
+                                        radius: 6
+                                        color: taskbar.isDarkMode ? "#F01a1a1a" : "#F0f5f5f5"
+                                        opacity: trayDelegate.tipShown && trayDelegate.tipText !== "" ? 1.0 : 0.0
+                                        scale: opacity > 0.5 ? 1.0 : 0.9
+                                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuart } }
+                                        Behavior on scale { Lib.SpringSnappy {} }
+                                        Text {
+                                            id: tipLabel
+                                            anchors.centerIn: parent
+                                            text: trayDelegate.tipText
+                                            textFormat: Text.PlainText
+                                            color: pal.textPrimary
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
+                                        }
                                     }
 
                                     MouseArea {

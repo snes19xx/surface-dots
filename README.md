@@ -318,6 +318,8 @@ Clicking a workspace pill runs:
 hyprctl dispatch workspace <id>
 ```
 
+In taskbar mode workspace 1 has its own star button in front of the pills, and the pills start at 2. I keep workspace 1 for my dashboard.
+
 ### Updates
 
 Updates are hardcoded for `archlinux` if you are using a different distro please replace.
