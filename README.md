@@ -137,6 +137,7 @@ These live in `shader.lua`, not `hyprland.lua`:
 ### Window actions
 
 - `SUPER + SPACE` → toggle hub on or off
+- `SUPER + /` → toggle the [Surface panel](#surface-panel)
 - `SUPER + X` → kill active window
 - `SUPER + F` → toggle floating (simple)
 - `SUPER + ALT + F` → toggle floating **and** set size `900x600` + center
@@ -149,6 +150,7 @@ These live in `shader.lua`, not `hyprland.lua`:
 
 - `ALT + F4` → Power menu
 - `SUPER + ALT + F4` → exit Hyprland
+- `SUPER + ALT + L` → relaunch the lock screen if it crashed (works while locked)
 
 ### Focus (arrow keys)
 
@@ -478,7 +480,7 @@ Open it with the settings button or the `s` key. It swaps the hub content in pla
 - Weather API key and location
 - Power menu skin (Living Things or Cassini) and its accent, saved per light/dark
 - **Layout** : this is where you switch between topbar and taskbar
-- Taskbar tweaks (exclusive zone, dock/workspace forcing, custom background)
+- Taskbar tweaks (exclusive zone, dock/workspace forcing, auto-hide, custom background)
 - Screen borders (thickness, color)
 - Profile picture & events
 
@@ -494,10 +496,14 @@ Not everything is wired through the panel yet, some styling still is in
 and it's in both layouts.
 
 - Layout: Extend / Duplicate / Laptop only / External only
-- Resolution, refresh rate and scale per monitor
-- Remembers monitors it has seen before, so a setup you plug into every day comes back
-  the way you left it
-- Prompts on hotplug when it sees something new
+- Resolution, refresh rate, scale and rotation per monitor
+- Screen order, left to right, with the laptop included
+- Remembers monitors it has seen before, and the order and rotation for each set of
+  screens, so a desk you plug into every day comes back the way you left it
+- Prompts on hotplug when it sees something new. With two external screens it asks once
+  for both and picks "Externals only" after 15 seconds if you don't answer
+- A screen you switched off stays in the list so you can turn it back on
+- With more than one screen, the hub, drawer and display shortcuts open on the one you're focused on
 
 Changes go out through `hyprctl`.
 
