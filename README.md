@@ -16,6 +16,7 @@ Also, please check out my calendar app: [Evercal](https://github.com/snes19xx/Ev
 - [Workflow guide](#workflow-guide)
 - [Quickshell Hub](#quickshell-hub)
 - [Power menu](#power-menu)
+- [Surface panel](#surface-panel)
 - [Firefox Customizations](#firefox-customizations)
 - [Cursors](#cursors)
 - [Lockscreens](#lockscreens)
@@ -58,14 +59,14 @@ Everything below is on Arch. The installer does not install any of this for you,
 ```bash
 sudo pacman -S hyprland hypridle hyprlock hyprpicker quickshell awww \
   xdg-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-desktop-portal-kde \
-  polkit-gnome sddm networkmanager nm-connection-editor bluez bluez-utils blueman \
+  polkit polkit-gnome sddm networkmanager nm-connection-editor bluez bluez-utils blueman \
   upower webkit2gtk-4.1 \
   rofi kitty thunar firefox mpv zathura fastfetch starship \
-  qt6ct kvantum papirus-icon-theme qt6-5compat qt6-svg qqc2-desktop-style \
+  qt6ct kvantum papirus-icon-theme qt6-svg qqc2-desktop-style \
   pipewire-pulse libpulse pamixer pavucontrol playerctl brightnessctl \
-  libnotify wl-clipboard cliphist grim slurp swappy \
+  libnotify wl-clipboard cliphist grim slurp swappy fprintd \
   vdirsyncer khal curl jq matugen pacman-contrib \
-  ttf-nerd-fonts-symbols ttf-jetbrains-mono-nerd
+  ttf-nerd-fonts-symbols ttf-jetbrains-mono-nerd ttf-iosevka-nerd
 ```
 
 **AUR** (yay, paru, whatever you use):
@@ -78,7 +79,7 @@ yay -S grimblast-git ttf-google-fonts-git ttf-cm-unicode evercal
 
 **Optional:**
 
-- `auto-cpufreq` for the performance button in the hub
+- `auto-cpufreq` for the performance button in the hub and the [Surface panel](#surface-panel)
 - `howdy-git` for face unlock on the SDDM theme
 - `spicetify-cli` if you want the bundled Spotify theme
 
@@ -282,9 +283,12 @@ As soon as a window opens:
 - The taskbar switches to workspace mode
   - The taskbar in this state behaves similarly to the regular bar used in top-bar mode, except it appears at the bottom of the screen.
   - The launcher switches from the dock's app drawer (`dock/Drawer.qml`) to the workspace app drawer (`dock/WideDrawer.qml`). This is a custom quickshell app + shader launcher that replaces my rofi setup, toggled with `SUPER + R`.
+  - Its clipboard tab has a chip for each kind of entry (text, links, colours, paths, code, images). The Images chip shows a grid of tiles. `Delete` removes the selected entry.
 
 ##### Other taskbar-specific changes
 
+- **Auto-hide:** turn it on in **Settings → Auto-hide taskbar**. The bar slides off the bottom and windows get its space back. Touch the bottom edge to bring it up again.
+- Clicking the battery opens the [Surface panel](#surface-panel).
 - The appdrawer menu is wider and contains `shaders`
 - The Hub media card derives its background colors from album art palette colors, instead of using blurred album artwork.
 - Upcoming events are no longer displayed inside `hub/CalendarWeatherCard.qml` and have a dedicated card
@@ -548,6 +552,12 @@ Binds straight to Quickshell's bluetooth module, no polling.
 
 ---
 
+### Sound Panel
+
+`hub/SoundPanel.qml`, opened with the `a` key. It lists your audio outputs from pipewire, so you can switch with a click, and has the volume and mute for the current one.
+
+---
+
 ### Buttons and Sliders
 
 - `Wi-Fi toggle` with SSID readout (right-click opens the internet panel)
@@ -720,7 +730,10 @@ khal list now 7d
 
 ### Notifications
 
-- Clicking a notification dismisses it
+- Notifications from the same app stack into one toast with a count, so a chatty app doesn't fill the screen
+- The hub shows one row per app, with how many it sent and how long ago
+- History is saved to disk, so restarting the shell doesn't wipe it
+- Clicking a row dismisses that app's notifications
 - The shell is its own notification server, so stop any other daemon (dunst, mako) first
 - Collapsed by default when the media card is active
 - `n` or the expand button opens them back up
@@ -751,6 +764,21 @@ Both share the same logic (`utils/PowerMenuController.qml`), the skins are just 
 ```bash
 quickshell -p ~/.config/quickshell/utils/PowerMenu.qml
 ```
+
+## Surface panel
+
+A small card in the bottom-right corner for the laptop's own settings: fans, processor, turbo, power limit and swap. It also shows battery time, temperature, fan speed, power draw and memory. Open it by clicking the battery in the taskbar or with `SUPER + /`. Opening the hub closes it, and the other way round.
+
+Changes go through `pkexec surface-ctl`, so polkit asks for your password each time. Install the helper first:
+
+```bash
+sudo install -m 755 utilities/surface-ctl /usr/local/bin/surface-ctl
+```
+
+Without it the panel still shows everything, it just tells you how to install the helper when you try to change something. It needs `auto-cpufreq` for the processor and turbo rows and a zram swap (`systemd-zram-setup@zram0`) for the swap row.
+
+> [!NOTE]
+> I wrote it for my laptop. The fan reading and the two power limits (15/25 W and 37 W) might need changing in `surface/state.sh` and `utilities/surface-ctl` for yours. The right side has two empty image slots in `surface/Surface.qml` where you can put a picture of your laptop and its logo.
 
 ## OSDs
 
@@ -891,7 +919,27 @@ The installer installs the themes and writes to conf.d automatically based on yo
     echo -e "[Theme]\nCurrent=stellarium" | sudo tee /etc/sddm.conf.d/theme.conf
     ```
 
+### Quickshell lock
+
+This is the default lock now. It's the Stellarium SDDM theme rebuilt in Quickshell (`.config/quickshell/lock`), with a clock view and a login card.
+
+- hypridle, the power menu and suspend all lock through `loginctl lock-session`, which runs `lock/bin/lock`
+- Fingerprint and password work at the same time. Touch the sensor from the clock view and it unlocks without opening the card. Enroll a finger first with `fprintd-enroll`
+- The PAM files are read from `lock/pam`, so there's nothing to copy into `/etc/pam.d`
+- The fonts come from the Stellarium SDDM theme, so install that theme too
+- Set your longitude in `lock/LockSurface.qml` (`observerLon`) so the stars on the login card match your sky
+- Swap `lock/background/background.jpg` for any image you like. It reloads while the lock is up
+- If the lock ever crashes, `SUPER + ALT + L` brings it back
+
+Preview it without locking anything:
+
+```bash
+qs -p ~/.config/quickshell/lock/preview.qml
+```
+
 ### Hyprlock
+
+Still here as a fallback. Set `lock_cmd = hyprlock` in `hypridle.conf` and change the power menu's lock command to `hyprlock` to go back to it.
 
 I have two hyprlock themes that are designed to look exactly like the SDDM themes above:
 
@@ -909,6 +957,12 @@ Utilities include the following:
 - `crt_gen.py` a script to add crt like filters to an image (works best with images that aren't too bright or too dark)
 - `figures.py` script to generate nice fun mathematical illustrations
 - `SR4.icm` Color profile for the display of the Surface Laptop 4. Import it in KDE Plasma to get Windows-like color calibration.
+- `surface-ctl` the root helper behind the [Surface panel](#surface-panel). It only accepts a fixed list of settings.
+- `touchpad-reload` reloads the touchpad drivers after resume, for touchpads that come back from s2idle laggy or without gestures. Install it with:
+
+  ```bash
+  sudo install -m755 utilities/touchpad-reload /usr/lib/systemd/system-sleep/touchpad-reload
+  ```
 - Fonts I like and use often
 
 ## Credits & Acknowledgements
