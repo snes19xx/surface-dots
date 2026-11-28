@@ -1,0 +1,2 @@
+# Password runs separately, see ./password
+auth required pam_fprintd.so max-tries=3 timeout=3600

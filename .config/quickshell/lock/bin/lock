@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lock launcher
+#   lock        lock the session, once
+#   lock wake   bring the prompt back after sleep
+
+config="$(dirname "$(readlink -f "$0")")/../shell.qml"
+
+if [ "$1" = "wake" ]; then
+    exec qs -p "$config" ipc call lock wake
+fi
+
+# Released on exit, even crashes
+exec flock -n "${XDG_RUNTIME_DIR:-/tmp}/stellarium-lock.flock" qs -p "$config"
