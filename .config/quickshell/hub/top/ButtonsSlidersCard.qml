@@ -168,9 +168,7 @@ Lib.TopCard {
 
   function getPerfColor() {
     if (root.autoMode) {
-      return (root.theme && root.theme.isDarkMode !== undefined && !root.theme.isDarkMode)
-        ? '#283314' // Hardcoded colors for now
-        : (root.theme ? root.theme.accent : "#a7c080")
+      return root.theme ? root.theme.accent : "#a7c080"
     }
     return (root.cpuGov === "performance")
         ? (root.theme ? root.theme.accentRed : "#e67e80")

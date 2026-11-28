@@ -65,7 +65,7 @@ Item {
           }
           Rectangle {
             anchors.fill: parent
-            radius: width/2
+            radius: 8
             color: "transparent"
             border.width: 1
             border.color: root._outline

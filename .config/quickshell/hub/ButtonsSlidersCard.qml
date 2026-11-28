@@ -139,10 +139,9 @@ Lib.Card {
   function getPerfLabel() { return root.autoMode ?
   "Auto" : (root.cpuGov === "performance" ? "Max" : "Powersave") }
   function getPerfColor() {
-    if (root.autoMode) return (root.theme && !root.theme.isDarkMode) ?
-    '#283314' : (Theme.accent || "#a7c080")
+    if (root.autoMode) return root.theme ? root.theme.accent : Theme.accent
     return (root.cpuGov === "performance") ?
-    Theme.accentRed : (root.theme ? root.theme.textPrimary : Theme.fgMain)
+    (root.theme ? root.theme.accentRed : Theme.accentRed) : (root.theme ? root.theme.textPrimary : Theme.fgMain)
   }
   // --------------------------------------------------------------------------------------------------------------
   // DND
