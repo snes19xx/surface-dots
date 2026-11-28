@@ -1,0 +1,11 @@
+#!/bin/sh
+# Gestures can break after s2idle resume
+#
+# Install: sudo install -m755 touchpad-reload /usr/lib/systemd/system-sleep/touchpad-reload
+
+case "$1" in
+    post)
+        modprobe -r hid_multitouch i2c_hid_acpi
+        modprobe i2c_hid_acpi
+        ;;
+esac
