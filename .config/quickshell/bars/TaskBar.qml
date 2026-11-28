@@ -370,7 +370,7 @@ PanelWindow {
         return ""
     }
 
-    // Static, so hover survives sliding
+    // Doesn't move with the bar
     Item {
         id: revealRoot
         anchors.fill: parent

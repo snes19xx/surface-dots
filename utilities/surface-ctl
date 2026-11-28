@@ -1,0 +1,34 @@
+#!/bin/bash
+# One Surface setting as root, through pkexec. Fixed values only.
+set -euo pipefail
+
+die() { echo "surface-ctl: $*" >&2; exit 2; }
+[[ $# -eq 2 ]] || die "usage: surface-ctl <fans|cpu|turbo|power|swap> <value>"
+
+ACF=/usr/bin/auto-cpufreq
+
+# PL1 and PL2 in watts
+rapl() {
+  local d
+  for d in /sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl-mmio:0; do
+    [[ -d $d ]] || continue
+    echo $(( $1 * 1000000 )) > "$d/constraint_0_power_limit_uw"
+    echo $(( $2 * 1000000 )) > "$d/constraint_1_power_limit_uw"
+  done
+}
+
+case "$1:$2" in
+  fans:cool | fans:quiet | fans:balanced | fans:performance)
+    echo "$2" > /sys/firmware/acpi/platform_profile ;;
+  cpu:auto)        "$ACF" --force=reset ;;
+  cpu:powersave)   "$ACF" --force=powersave ;;
+  cpu:performance) "$ACF" --force=performance ;;
+  turbo:auto)      "$ACF" --turbo=auto ;;
+  turbo:on)        "$ACF" --turbo=always ;;
+  turbo:off)       "$ACF" --turbo=never ;;
+  power:low)       rapl 15 25 ;;
+  power:full)      rapl 37 37 ;;
+  swap:on)         systemctl start systemd-zram-setup@zram0.service ;;
+  swap:off)        swapoff /dev/zram0 && systemctl stop systemd-zram-setup@zram0.service ;;
+  *)               die "refused: $1 $2" ;;
+esac
