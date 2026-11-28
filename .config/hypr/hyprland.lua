@@ -188,7 +188,9 @@ hl.config({
         force_default_wallpaper  = 0,
         animate_manual_resizes   = true,
         enable_swallow           = true,
-        swallow_regex            = "^(kitty)$"
+        swallow_regex            = "^(kitty)$",
+        -- Super+Alt+L relocks after a crash
+        allow_session_lock_restore = true
     },
 layerrule = {
     "animation slide, rofi",
@@ -267,6 +269,9 @@ hl.bind(mod .. " + L", function()
     hl.dispatch(hl.dsp.window.float({ action = "set" }))
     hl.dispatch(hl.dsp.window.resize({ exact = true, x = 1440, y = 1080 }))
 end)
+
+-- Relaunches the lock, even locked
+hl.bind(mod .. " + " .. alt .. " + L", hl.dsp.exec_cmd(home .. "/.config/quickshell/lock/bin/lock"), { locked = true })
 
 hl.bind(mod .. " + CTRL + left",  hl.dsp.group.prev())
 hl.bind(mod .. " + CTRL + right", hl.dsp.group.next())
