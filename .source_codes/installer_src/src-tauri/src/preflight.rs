@@ -5,7 +5,14 @@ use crate::paths;
 #[derive(Debug, serde::Serialize)]
 pub struct PreflightReport {
     pub blocking: Vec<String>,
-    pub warnings: Vec<String>,
+    pub missing: Vec<Missing>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct Missing {
+    pub name: &'static str,
+    pub effect: &'static str,
+    pub is_command: bool,
 }
 
 /// Every repo path a full install reads. Missing entries block the install so the
@@ -17,72 +24,89 @@ const REQUIRED_PATHS: &[&str] = &[
     ".config/hypr/scripts",
     ".config/hypr/screenshots",
     ".config/hypr/hyprlock/stellarium/hyprlock.conf",
-    ".config/hypr/hyprlock/pixel/hyprlock.conf",
     ".config/hypr/hypridle.conf",
-    ".config/kitty",
+    ".config/kitty/themes/notebook_dark.conf",
+    ".config/fontconfig/conf.d/60-newcm-mono.conf",
     ".config/gtk-theme/green-dark.tar.gz",
     ".config/gtk-theme/green-light.tar.gz",
     ".config/kvantum",
     ".config/hypr/wallpapers",
     "cursor",
-    ".config/dunst",
     ".config/rofi",
     ".config/quickshell",
     "sddm/themes",
 ];
 
-/// Binaries the desktop calls; absence degrades features but never blocks copying.
+/// Programs the desktop calls, and what stops working without each.
 const OPTIONAL_BINS: &[(&str, &str)] = &[
-    ("hyprctl", "Hyprland"),
-    ("qs", "Quickshell (the bars/hub)"),
-    ("pkexec", "the SDDM install step"),
-    ("awww", "wallpapers"),
-    ("rofi", "the app launcher and menus"),
-    ("kitty", "the terminal"),
-    ("dunst", "notifications"),
-    ("nmcli", "the network module"),
-    ("pactl", "audio controls"),
-    ("playerctl", "media controls"),
-    ("brightnessctl", "brightness controls"),
-    ("hyprpicker", "the colour picker on Super + P"),
-    ("upower", "battery health readings"),
-    ("grim", "screenshots"),
-    ("grimblast", "screenshots"),
-    ("jq", "several helper scripts"),
-    ("gsettings", "GTK theme switching"),
-    ("checkupdates", "the update counter"),
+    ("hyprctl", "The desktop itself"),
+    ("qs", "The bar, hub, notifications and lock screen"),
+    ("hypridle", "Locking when idle"),
+    ("awww", "Wallpapers"),
+    ("kitty", "The terminal"),
+    ("rofi", "The app launcher in top bar mode"),
+    ("thunar", "The file manager on Super + E"),
+    ("nmcli", "Wi-Fi controls"),
+    ("bluetoothctl", "Bluetooth controls"),
+    ("pamixer", "Volume keys"),
+    ("playerctl", "Media controls"),
+    ("brightnessctl", "Brightness controls"),
+    ("upower", "Battery health"),
+    ("grimblast", "Screenshots"),
+    ("swappy", "Editing screenshots"),
+    ("cliphist", "Clipboard history"),
+    ("wl-copy", "Copying to the clipboard"),
+    ("matugen", "Colours picked from your wallpaper"),
+    ("hyprpicker", "The colour picker on Super + P"),
+    ("waybar", "The bar in CRT mode"),
+    ("jq", "Weather and colour scripts"),
+    ("curl", "Weather"),
+    ("gsettings", "Switching GTK themes"),
+    ("checkupdates", "The update counter"),
+    ("pkexec", "Installing the login screen"),
 ];
 
 pub fn run(repo_root: &str) -> PreflightReport {
     let root = Path::new(repo_root);
     let mut blocking = Vec::new();
-    let mut warnings = Vec::new();
+    let mut missing = Vec::new();
 
     for rel in REQUIRED_PATHS {
         if !root.join(rel).exists() {
-            blocking.push(format!("Missing in repo: {rel}"));
+            blocking.push(rel.to_string());
         }
     }
 
-    for (bin, feature) in OPTIONAL_BINS {
-        if !paths::has_bin(bin) {
-            warnings.push(format!("`{bin}` not found. {feature} will not work until installed."));
+    for &(name, effect) in OPTIONAL_BINS {
+        if !paths::has_bin(name) {
+            missing.push(Missing { name, effect, is_command: true });
         }
     }
 
-    if !paths::nerd_font_present() {
-        warnings.push(
-            "No Nerd/symbol font found. Bar icons will show as '?'. Install ttf-nerd-fonts-symbols and a Nerd font."
-                .to_string(),
-        );
+    let fonts = paths::installed_fonts();
+    if !fonts.contains("newcomputermodernmono10") {
+        missing.push(Missing {
+            name: "New Computer Modern",
+            effect: "The terminal font",
+            is_command: false,
+        });
+    }
+
+    if !fonts.contains("nerd") && !fonts.contains("symbols") {
+        missing.push(Missing {
+            name: "Nerd Font",
+            effect: "Icons in the bar, which will show as question marks",
+            is_command: false,
+        });
     }
 
     if !paths::polkit_agent_running() {
-        warnings.push(
-            "No polkit authentication agent detected. The SDDM step needs one running (hyprpolkitagent or polkit-gnome)."
-                .to_string(),
-        );
+        missing.push(Missing {
+            name: "Polkit agent",
+            effect: "Installing the login screen, which needs your password",
+            is_command: false,
+        });
     }
 
-    PreflightReport { blocking, warnings }
+    PreflightReport { blocking, missing }
 }

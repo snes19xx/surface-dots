@@ -1,4 +1,8 @@
 #version 320 es
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025 Sandesh Bhandari
+// https://github.com/snes19xx/surface-dots
+// hash() Copyright (c) 2014 David Hoskins, MIT: https://www.shadertoy.com/view/4djSRW
 
 /*
     Simulates physical canvas geometry and pigment density.

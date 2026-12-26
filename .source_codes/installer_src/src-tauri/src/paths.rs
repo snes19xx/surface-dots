@@ -38,39 +38,41 @@ pub fn has_bin(bin: &str) -> bool {
     std::env::split_paths(&path).any(|dir| dir.join(bin).is_file())
 }
 
-/// True if any running process's comm contains `needle`. Reads /proc directly so
-/// it does not depend on pgrep being installed.
-pub fn is_process_running(needle: &str) -> bool {
-    let Ok(entries) = fs::read_dir("/proc") else { return false };
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        if !name.to_string_lossy().chars().all(|c| c.is_ascii_digit()) {
-            continue;
-        }
-        if let Ok(comm) = fs::read_to_string(entry.path().join("comm")) {
-            if comm.contains(needle) {
-                return true;
-            }
-        }
-    }
-    false
+/// Matches agents by process name, which /proc cuts to 15 characters.
+fn is_polkit_agent(comm: &str) -> bool {
+    // always running
+    let is_daemon = comm == "polkitd" || comm.starts_with("polkit-agent-he");
+    let named = comm.contains("polkit") || comm.contains("policykit");
+    (named && !is_daemon) || matches!(comm, "soteria" | "gnome-shell" | "cinnamon")
 }
 
-/// True if a polkit authentication agent appears to be running.
 pub fn polkit_agent_running() -> bool {
-    is_process_running("polkit") || is_process_running("polkit-gnome") || is_process_running("polkit-kde")
+    let Ok(entries) = fs::read_dir("/proc") else { return false };
+    entries
+        .flatten()
+        .filter_map(|e| fs::read_to_string(e.path().join("comm")).ok())
+        .any(|comm| is_polkit_agent(comm.trim()))
 }
 
-/// True if any Nerd/symbol font is installed (fixes the '?'-glyph reports).
-pub fn nerd_font_present() -> bool {
-    let Ok(output) = std::process::Command::new("fc-list").output() else { return false };
-    let list = String::from_utf8_lossy(&output.stdout).to_lowercase();
-    list.contains("nerd") || list.contains("symbols")
+/// Names and paths of every installed font, in lower case.
+pub fn installed_fonts() -> String {
+    std::process::Command::new("fc-list")
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn polkitd_is_not_an_agent() {
+        assert!(!is_polkit_agent("polkitd"));
+        for agent in ["polkit-gnome-au", "polkit-kde-auth", "hyprpolkitagent", "lxqt-policykit-"] {
+            assert!(is_polkit_agent(agent), "{agent}");
+        }
+    }
 
     #[test]
     fn discovers_repo_when_binary_sits_at_root() {

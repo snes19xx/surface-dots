@@ -14,7 +14,6 @@ pub enum ErrorCode {
     KittyFailed           = 29,
     GtkFailed             = 31,
     KvantumFailed         = 37,
-    DunstFailed           = 41,
     RofiFailed            = 43,
     UtilsFailed           = 47,
     QuickshellFailed      = 53,

@@ -26,9 +26,11 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::get_repo_root,
             commands::preflight,
+            commands::detect_displays,
+            commands::open_page,
             commands::configure_monitors,
             commands::copy_hypr_item,
-            commands::install_hyprlock,
+            commands::install_lock,
             commands::copy_config_item,
             commands::copy_quickshell,
             commands::install_sddm,

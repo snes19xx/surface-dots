@@ -144,6 +144,12 @@ update_kitty() {
   # Reload Kitty config without restarting
   kill -SIGUSR1 $(pidof kitty) 2>/dev/null || true
 }
+# starship rereads per prompt
+update_starship() {
+  local conf="$HOME/.config/starship.toml"
+  [ -f "$conf" ] || return 0
+  sed -i --follow-symlinks "s/^palette = \".*\"/palette = \"notebook_$1\"/" "$conf"
+}
 
 # OPTIONAL: VS CODE THEME SWITCHING
 # NOTE: I prefer to handle VS Code themes natively using settings.json with:
@@ -296,6 +302,7 @@ fi
   # KITTY TERMINAL
   # ---------------------------------------------------------------------------
   update_kitty "$HOME/.config/kitty/themes/$kitty_conf"
+  update_starship "$mode"
 
   # ---------------------------------------------------------------------------
   # OPTIONAL INTEGRATIONS
@@ -311,7 +318,7 @@ if [ "$1" == "light" ]; then
     "$ICONS_LIGHT" \
     "EverforestGreenLight" \
     "$WALLPAPER_LIGHT" \
-    "everforest_light.conf" \
+    "notebook_light.conf" \
     "false" \
     "prefer-light"
 else
@@ -321,7 +328,7 @@ else
     "$ICONS_DARK" \
     "EverforestGreenDark" \
     "$WALLPAPER_DARK" \
-    "everforest.conf" \
+    "notebook_dark.conf" \
     "true" \
     "prefer-dark"
 fi

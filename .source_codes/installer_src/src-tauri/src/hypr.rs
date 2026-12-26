@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::errors::{ErrorCode, InstallError};
 use crate::fs_ops::{backup_existing, copy_dir_contents, copy_file, home_dir, restore_backup};
@@ -140,8 +140,47 @@ fn rewrite_monitors(raw: &str, generated: &str) -> Result<String, InstallError> 
     Ok(result)
 }
 
-/// Step 1 of the hypr install: back up ~/.config/hypr, write hyprland.lua with the
-/// user's monitor(s), copy shader.lua and the lock-screen wallpaper.
+/// Where a screen to the right starts. Hyprland counts positions in scaled pixels.
+fn right_edge(v: &Validated) -> u32 {
+    let scale: f64 = v.scale.parse().unwrap_or(1.0);
+    (f64::from(v.width) / scale).ceil() as u32
+}
+
+/// A connected display in the form the Choices page edits.
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Display {
+    pub output: String,
+    pub resolution: String,
+    pub scale: String,
+    pub refresh: String,
+}
+
+fn parse_displays(json: &str) -> Vec<Display> {
+    let Ok(serde_json::Value::Array(list)) = serde_json::from_str(json) else { return Vec::new() };
+    list.iter()
+        .filter_map(|m| {
+            let scale = (m["scale"].as_f64()? * 100.0).round() / 100.0;
+            Some(Display {
+                output: m["name"].as_str()?.to_string(),
+                resolution: format!("{}x{}", m["width"].as_u64()?, m["height"].as_u64()?),
+                scale: scale.to_string(),
+                refresh: m["refreshRate"].as_f64()?.round().to_string(),
+            })
+        })
+        .collect()
+}
+
+/// Connected displays, or nothing outside a Hyprland session.
+pub fn detect_displays() -> Vec<Display> {
+    std::process::Command::new("hyprctl")
+        .args(["monitors", "-j"])
+        .output()
+        .map(|o| parse_displays(&String::from_utf8_lossy(&o.stdout)))
+        .unwrap_or_default()
+}
+
+/// Back up ~/.config/hypr, then write hyprland.lua with the chosen displays
+/// and copy shader.lua.
 pub fn configure_monitors(
     repo_root: &str,
     primary: MonitorInput,
@@ -166,7 +205,7 @@ pub fn configure_monitors(
 
     let mut generated = monitor_block(&p, "0x0");
     if let Some(sec) = &s {
-        let position = format!("{}x0", p.width);
+        let position = format!("{}x0", right_edge(&p));
         generated.push('\n');
         generated.push_str(&monitor_block(sec, &position));
     }
@@ -175,7 +214,13 @@ pub fn configure_monitors(
     let patched = rewritten.replace("/home/snes", &home.to_string_lossy());
 
     backup_existing(&dest_hypr, "hypr")?;
-    fs::create_dir_all(&dest_hypr).map_err(|e| InstallError::new(
+    write_main(&repo_hypr, &dest_hypr, patched).inspect_err(|_| {
+        let _ = rollback_hypr();
+    })
+}
+
+fn write_main(repo_hypr: &Path, dest_hypr: &Path, patched: String) -> Result<(), InstallError> {
+    fs::create_dir_all(dest_hypr).map_err(|e| InstallError::new(
         ErrorCode::HyprMainFailed,
         format!("Could not create ~/.config/hypr: {e}"),
         "Check write permissions on ~/.config.",
@@ -233,23 +278,15 @@ pub fn copy_hypr_item(repo_root: &str, item: &str) -> Result<(), InstallError> {
     }
 }
 
-/// Install hypridle plus the chosen hyprlock theme.
-pub fn install_hyprlock(repo_root: &str, theme: &str) -> Result<(), InstallError> {
+/// Copy hypridle.conf, plus the Stellarium hyprlock files kept as a fallback.
+pub fn install_lock(repo_root: &str) -> Result<(), InstallError> {
     let home = home_dir()?;
     let repo_hypr = PathBuf::from(repo_root).join(".config/hypr");
     let dest_hypr = home.join(".config/hypr");
 
     copy_file(&repo_hypr.join("hypridle.conf"), &dest_hypr.join("hypridle.conf"), ErrorCode::HyprLockFailed)?;
 
-    let theme_dir = repo_hypr.join("hyprlock").join(theme);
-    if !theme_dir.is_dir() {
-        return Err(InstallError::new(
-            ErrorCode::HyprLockFailed,
-            format!("Hyprlock theme not found: {theme}"),
-            "Pick one of the available lock-screen themes and try again.",
-        ));
-    }
-
+    let theme_dir = repo_hypr.join("hyprlock/stellarium");
     copy_file(&theme_dir.join("hyprlock.conf"), &dest_hypr.join("hyprlock.conf"), ErrorCode::HyprLockFailed)?;
 
     let bg = theme_dir.join("background.jpg");
@@ -301,7 +338,7 @@ hl.env(\"TERMINAL\", \"kitty\")\n";
         let s = validate(&input("DP-2", "3840*2160", "2"), ErrorCode::InvalidSecondary).unwrap();
         let mut gen = monitor_block(&p, "0x0");
         gen.push('\n');
-        gen.push_str(&monitor_block(&s, &format!("{}x0", p.width)));
+        gen.push_str(&monitor_block(&s, &format!("{}x0", right_edge(&p))));
         let out = rewrite_monitors(SAMPLE, &gen).unwrap();
         assert_eq!(monitor_spans(&out).len(), 2);
         assert!(out.contains("position = \"2880x0\""));
@@ -327,12 +364,27 @@ hl.env(\"TERMINAL\", \"kitty\")\n";
 
         let lua = std::fs::read_to_string(tmp.join(".config/hypr/hyprland.lua")).unwrap();
         assert!(lua.contains("2880x1920@60"));
-        assert!(lua.contains("position = \"2880x0\""));
+        assert!(lua.contains("position = \"2161x0\""));
         assert!(!lua.contains("SR4.icm"));
         assert!(!lua.contains("/home/snes"));
         assert!(tmp.join(".config/hypr/shader.lua").exists());
 
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn second_display_starts_at_the_scaled_edge() {
+        let p = validate(&input("eDP-1", "2880x1920", "1.5"), ErrorCode::InvalidResolution).unwrap();
+        assert_eq!(right_edge(&p), 1920);
+    }
+
+    #[test]
+    fn reads_displays_from_hyprctl() {
+        let json = r#"[{"name":"eDP-1","width":2880,"height":1920,"scale":1.33333,"refreshRate":119.998}]"#;
+        assert_eq!(parse_displays(json), vec![Display {
+            output: "eDP-1".into(), resolution: "2880x1920".into(), scale: "1.33".into(), refresh: "120".into(),
+        }]);
+        assert!(parse_displays("HYPRLAND_INSTANCE_SIGNATURE not set!").is_empty());
     }
 
     #[test]

@@ -136,7 +136,7 @@
 
   "custom/power": {
     "format": "⏻",
-    "on-click": "quickshell -p ~/.config/quickshell/snes-hub/bar/PowerMenu.qml",
+    "on-click": "quickshell -p ~/.config/quickshell/utils/PowerMenu.qml",
   },
 
   "tray": { "icon-size": 16, "spacing": 8 },

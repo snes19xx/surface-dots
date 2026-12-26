@@ -19,86 +19,123 @@ $character"""
 # Speed settings
 command_timeout = 1000
 
-# --- THE MODULES ---
+# theme-mode.sh rewrites this line: notebook_light | notebook_dark
+palette = "notebook_dark"
 
 [username]
 show_always = true
-style_user = "bg:#4f7942 fg:#fdfbf7"
-style_root = "bg:#e67e80 fg:#cc534d"
-format = '[](fg:#4f7942)[ $user ]($style)[ ](fg:#4f7942)'
+style_user = "bg:accent fg:on_accent"
+style_root = "bg:alert fg:on_root"
+format = '[ $user ]($style)'
 
 [directory]
-style = "bg:#414b50 fg:#d3c6aa"
-format = '[](fg:#414b50)[ $path ]($style)[ ](fg:#414b50)'
+style = "fg:path"
+format = '[ ∈ ](fg:sym)[$path]($style)[$read_only]($read_only_style)'
+read_only = " ⊘"
+read_only_style = "fg:alert"
 truncation_length = 3
 truncation_symbol = "…/"
 
 [git_branch]
-symbol = ""
-style = "bg:#414b50 fg:#4f7942"
-format = '[](fg:#414b50)[ $symbol $branch ]($style)[ ](fg:#414b50)'
+style = "fg:branch"
+format = '[ ⟨$branch⟩]($style)'
 
 [git_status]
-style = "bg:#414b50 fg:#e67e80"
-format = '[](fg:#414b50)[ $all_status$ahead_behind ]($style)[ ](fg:#414b50)'
+style = "fg:status"
+format = '([ {$all_status$ahead_behind}]($style))'
+conflicted = "⊥"
+ahead = "↑${count}"
+behind = "↓${count}"
+diverged = "↕"
+untracked = "?${count}"
+stashed = "§"
+modified = "∂${count}"
+staged = "+${count}"
+renamed = "→${count}"
+deleted = "−${count}"
 
 [c]
-symbol = ""
-style = "bg:#83a598 fg:#2b3339"
-format = '[](fg:#83a598)[ $symbol ($version) ]($style)[ ](fg:#83a598)'
+symbol = "c "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [cpp]
-symbol = ""
-style = "bg:#83a598 fg:#2b3339"
-format = '[](fg:#83a598)[ $symbol ($version) ]($style)[ ](fg:#83a598)'
+symbol = "c++ "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [golang]
-symbol = ""
-style = "bg:#73daca fg:#2b3339"
-format = '[](fg:#73daca)[ $symbol ($version) ]($style)[ ](fg:#73daca)'
+symbol = "go "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [java]
-symbol = ""
-style = "bg:#e06c75 fg:#2b3339"
-format = '[](fg:#e06c75)[ $symbol ($version) ]($style)[ ](fg:#e06c75)'
+symbol = "java "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [nodejs]
-symbol = ""
-style = "bg:#dbbc7f fg:#2b3339"
-format = '[](fg:#dbbc7f)[ $symbol ($version) ]($style)[ ](fg:#dbbc7f)'
+symbol = "node "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [php]
-symbol = ""
-style = "bg:#b16286 fg:#2b3339"
-format = '[](fg:#b16286)[ $symbol ($version) ]($style)[ ](fg:#b16286)'
+symbol = "php "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [python]
-symbol = ""
-style = "bg:#FFE873 fg:#306998"
-format = '[](fg:#FFE873)[ $symbol ($version) ]($style)[ ](fg:#FFE873)'
+symbol = "py "
+style = "italic fg:note"
+format = '[ · $symbol$version( \($virtualenv\))]($style)'
 detect_extensions = []
 detect_files = []
 
 [ruby]
-symbol = ""
-style = "bg:#cc241d fg:#2b3339"
-format = '[](fg:#cc241d)[ $symbol ($version) ]($style)[ ](fg:#cc241d)'
+symbol = "rb "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [rust]
-symbol = ""
-style = "bg:#e67e80 fg:#2b3339"
-format = '[](fg:#e67e80)[ $symbol ($version) ]($style)[ ](fg:#e67e80)'
+symbol = "rs "
+style = "italic fg:note"
+format = '[ · $symbol($version)]($style)'
 
 [docker_context]
-symbol = ""
-style = "bg:#89b4fa fg:#2b3339"
-format = '[](fg:#89b4fa)[ $symbol $context ]($style)[ ](fg:#89b4fa)'
+symbol = "docker "
+style = "italic fg:note"
+format = '[ · $symbol$context]($style)'
 
 [cmd_duration]
 min_time = 2000
-style = "bg:#d3869b fg:#2b3339"
-format = '[](fg:#d3869b)[ 󰔛 $duration ]($style)[ ](fg:#d3869b)'
+style = "italic fg:note"
+format = '[ · Δt = $duration]($style)'
 
 [character]
-success_symbol = "[❯](bold #4f7942)" 
-error_symbol = "[❯](bold #e67e80)"
+success_symbol = "[ ⊢](bold accent)"
+error_symbol = "[ ⊬](bold alert)"
+
+# --- PALETTES ---
+# match the kitty notebook themes; accent is the active tab colour
+
+[palettes.notebook_light]
+accent = "#356B3A"
+on_accent = "#FBF9F3"
+alert = "#B0281F"
+on_root = "#FBF9F3"
+path = "#1C1C1C"
+sym = "#5E5E5E"
+branch = "#356B3A"
+status = "#B0281F"
+note = "#5E5E5E"
+
+[palettes.notebook_dark]
+accent = "#7AA265"
+on_accent = "#171B1E"
+alert = "#E07B74"
+on_root = "#1B2023"
+path = "#E0DBCF"
+sym = "#8C9488"
+branch = "#A7C080"
+status = "#E07B74"
+note = "#8C9488"

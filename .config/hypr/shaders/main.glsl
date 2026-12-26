@@ -1,4 +1,7 @@
 #version 320 es
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025 Sandesh Bhandari
+// https://github.com/snes19xx/surface-dots
 
 /*
     This is my main shader, I run it at startup with

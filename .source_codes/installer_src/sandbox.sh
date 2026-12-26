@@ -24,7 +24,7 @@ install -m 755 "$HERE/pkexec" "$FAKEBIN/pkexec"
 
 FINISHLOG="/tmp/sandbox-calls.log"
 rm -f "$FINISHLOG"
-for shim in qs awww awww-daemon notify-send; do
+for shim in qs awww awww-daemon notify-send xdg-open; do
     cat > "$FAKEBIN/$shim" <<EOF
 #!/usr/bin/env bash
 [[ "\$1" == "query" ]] && exit 0

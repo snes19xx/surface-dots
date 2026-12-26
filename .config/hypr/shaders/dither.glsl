@@ -1,4 +1,7 @@
 #version 320 es
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025 Sandesh Bhandari
+// https://github.com/snes19xx/surface-dots
 /*
     Simulates 4-bit graphics.
     Uses a 4x4 Bayer matrix to dither luma into a limited palette.

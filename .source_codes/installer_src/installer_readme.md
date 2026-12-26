@@ -12,7 +12,7 @@ The source code is in `.source_codes/installer_src`.
 
 The installer finds the repo root by walking up from the binary's location until it finds a directory containing both `.config/` and `sddm/` — so the binary has to stay inside the repo tree (drop it at the repo root after cloning).
 
-Before writing anything it runs a **pre-flight** pass: it checks every source path a full install needs (blocking if the repo is incomplete) and warns about missing dependencies (`hyprctl`, `qs`, `pkexec`, nerd fonts, a polkit agent, …) without blocking. Every action is logged to `~/.cache/surface-dots-installer/manifest.log`.
+Before writing anything it runs a **pre-flight** pass: it checks every source path a full install needs (blocking if the repo is incomplete) and warns about missing dependencies (`hyprctl`, `qs`, `pkexec`, the fonts, a polkit agent, …) without blocking. Every action is logged to `~/.cache/surface-dots-installer/manifest.log`.
 
 **Path patching**
 
@@ -20,17 +20,21 @@ My configs had `/home/snes` hardcoded in places. The installer replaces every oc
 
 **Backups & rollback**
 
-Before overwriting any config directory the installer backs up what's there to `<dir>/<name>.old` (clearing a stale backup first). If a step fails partway, it restores that component from its `.old` backup so nothing is left half-written.
+Before overwriting any config directory the installer backs up what's there to `<dir>/<name>.old`. That first backup is never overwritten. Later installs back up to `<dir>/<name>.recent.old`. If a step fails partway, that component is restored from its newest backup so nothing is left half-written, and if the backup itself fails, nothing is changed. `starship.toml` is backed up the same way.
 
 **Hyprland (Lua)**
 
-The config is Lua now (`hyprland.lua`, Hyprland 0.55+). Instead of patching a `.conf` line, the installer **regenerates** the `hl.monitor({...})` block(s) from the resolution/scale entered in the UI — one block for the primary monitor and, optionally, a second placed to the right automatically. `shader.lua` is copied alongside it.
+The config is Lua now (`hyprland.lua`, Hyprland 0.55+). Instead of patching a `.conf` line, the installer **regenerates** the `hl.monitor({...})` block(s) from the display settings, which are filled in from `hyprctl monitors -j` when Hyprland is running. There is one block for the primary monitor and, optionally, a second placed to the right at the primary's scaled width. `shader.lua` is copied alongside it.
 
-The lock screen ships as themes under `hypr/hyprlock/` (`stellarium`, `pixel`), each with its own `hyprlock.conf` and `background.jpg`. The user picks one on the monitor screen; the installer copies that theme's conf plus its `background.jpg` to `~/.config/hypr/` (the conf references `~/.config/hypr/background.jpg`), alongside `hypridle.conf`.
+The lock screen is part of the Quickshell config now. The old Stellarium `hyprlock.conf` and its `background.jpg` are still copied to `~/.config/hypr/` as a fallback, alongside `hypridle.conf`.
+
+**Kitty**
+
+The Notebook themes use New Computer Modern Mono (`otf-new-computer-modern` in the AUR), which kitty skips unless fontconfig tags it as monospace. The installer copies `fontconfig/conf.d/60-newcm-mono.conf` for that, and links `~/.local/state/theme/kitty_theme.conf` to Notebook dark if no theme is set yet.
 
 **SDDM**
 
-The SDDM step offers three choices : `None`, `Stellarium`, or `Pixel` (with an optional face-unlock variant). It copies the chosen theme into `/usr/share/sddm/themes/` and writes `/etc/sddm.conf.d/theme.conf` in one **idempotent** `pkexec bash -c` call, so the user sees a single polkit prompt and a re-run after a cancelled prompt can't leave a half state. It only fires on an explicit button press, and checks a polkit agent is running first (E-107) instead of failing opaquely.
+The login screen can be Stellarium, Pixel (with an optional face-unlock variant), or left as it is. The installer copies the chosen theme into `/usr/share/sddm/themes/` and writes `/etc/sddm.conf.d/theme.conf` in one **idempotent** `pkexec bash -c` call, so the user sees a single polkit prompt and a re-run after a cancelled prompt can't leave a half state. It runs last, can be skipped or retried on its own, and checks a polkit agent is running first (E-107) instead of failing opaquely.
 
 **WebKit launch fix**
 
@@ -38,7 +42,7 @@ WebKit2GTK on Wayland renders a blank window or exits on launch for many users. 
 
 **Quickshell**
 
-Both bar layouts are in one config now, so the whole `.config/quickshell/` tree gets copied in one go and the picker only sets which bar loads first. That choice is written to `lib/usersettings.json` as a single `barStyle` key (`top` or `task`), and it can be changed later from the hub under Settings.
+Both bar layouts are in one config now, so the whole `.config/quickshell/` tree gets copied in one go and the picker only sets which bar loads first. That choice is written to the `barStyle` key (`top` or `task`) in `lib/usersettings.json`, leaving any other saved settings alone, and it can be changed later from the hub under Settings.
 
 **Finish**
 
@@ -50,7 +54,7 @@ Reaching the final screen calls `finish_setup`. It sets `~/.config/hypr/wallpape
 
 ## Testing
 
-`sandbox.sh` (repo root) redirects `$HOME` to `/tmp/sandbox-home`, points the installer at your checkout via `SD_REPO_ROOT`, drops a fake `pkexec` on `PATH` so the SDDM step writes into `/tmp/sandbox-root`, sets `SD_SKIP_POLKIT_CHECK=1`, and launches the app. The frontend is static, so it runs with a plain `cargo run` (no `cargo-tauri` CLI needed). Unit + end-to-end tests live in `src-tauri/src/hypr.rs` and `paths.rs` — run them with `cargo test`.
+`sandbox.sh` (repo root) redirects `$HOME` to `/tmp/sandbox-home`, points the installer at your checkout via `SD_REPO_ROOT`, drops a fake `pkexec` on `PATH` so the SDDM step writes into `/tmp/sandbox-root`, sets `SD_SKIP_POLKIT_CHECK=1`, and launches the app. The tests live next to the code in `src-tauri/src`. The UI source isn't included here, so this copy is for reading and won't build on its own.
 
 #### Testing SDDM without touching your system
 
@@ -96,7 +100,7 @@ All error codes are prime numbers, because I like prime numbers.
 | 29   | Kitty config copy failed               | Permissions or missing source                            |
 | 31   | GTK theme copy failed                  | Permissions or missing tarballs                          |
 | 37   | Kvantum config copy failed             | Permissions or missing source                            |
-| 41   | Dunst config copy failed               | Permissions or missing source                            |
+| 41   | _(legacy, unused — was dunst)_         | The shell shows notifications itself now                 |
 | 43   | Rofi config copy failed                | Permissions or missing source                            |
 | 47   | Other utilities copy failed            | Permissions or a missing ags/waybar/etc. source          |
 | 53   | Quickshell copy failed                 | Missing `quickshell/` subdirectory in repo               |

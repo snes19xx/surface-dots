@@ -1,7 +1,8 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::errors::{ErrorCode, InstallError};
+use crate::fs_ops::log_action;
 use crate::paths::polkit_agent_running;
 
 /// Install one SDDM theme and set it as default in a single pkexec prompt.
@@ -83,5 +84,19 @@ pub fn install(repo_root: &str, choice: &str, faceunlock: bool) -> Result<(), In
         ));
     }
 
+    log_tree(&src, &PathBuf::from("/usr/share/sddm/themes").join(theme_name));
+    log_action("WRITE", "/etc/sddm.conf.d/theme.conf");
     Ok(())
+}
+
+fn log_tree(src: &Path, dest: &Path) {
+    let Ok(entries) = std::fs::read_dir(src) else { return };
+    for entry in entries.flatten() {
+        let to = dest.join(entry.file_name());
+        if entry.path().is_dir() {
+            log_tree(&entry.path(), &to);
+        } else {
+            log_action("COPY", &to.to_string_lossy());
+        }
+    }
 }

@@ -57,22 +57,22 @@ Everything below is on Arch. The installer does not install any of this for you,
 **Official repos:**
 
 ```bash
-sudo pacman -S hyprland hypridle hyprlock hyprpicker quickshell awww \
+sudo pacman -S hyprland hypridle hyprpicker quickshell awww \
   xdg-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-desktop-portal-kde \
   polkit polkit-gnome sddm networkmanager nm-connection-editor bluez bluez-utils blueman \
   upower webkit2gtk-4.1 \
-  rofi kitty thunar firefox mpv zathura fastfetch starship \
-  qt6ct kvantum papirus-icon-theme qt6-svg qqc2-desktop-style \
+  rofi waybar kitty thunar firefox mpv zathura fastfetch starship \
+  qt6ct kvantum papirus-icon-theme qt6-svg qt6-5compat qqc2-desktop-style \
   pipewire-pulse libpulse pamixer pavucontrol playerctl brightnessctl \
   libnotify wl-clipboard cliphist grim slurp swappy fprintd \
-  vdirsyncer khal curl jq matugen pacman-contrib \
-  ttf-nerd-fonts-symbols ttf-jetbrains-mono-nerd ttf-iosevka-nerd
+  khal curl jq matugen pacman-contrib \
+  ttf-nerd-fonts-symbols ttf-jetbrains-mono-nerd ttf-iosevka-nerd terminus-font
 ```
 
 **AUR** (yay, paru, whatever you use):
 
 ```bash
-yay -S grimblast-git ttf-google-fonts-git ttf-cm-unicode evercal
+yay -S grimblast-git ttf-google-fonts-git ttf-cm-unicode otf-new-computer-modern evercal
 ```
 
 `ttf-google-fonts-git` is a couple of GB. It covers Manrope, EB Garamond, Space Mono, Cinzel, Newsreader, Lora, Cormorant Garamond, Fraunces, Inter and Plus Jakarta Sans, all of which the bars and the shell use. If you don't want the whole thing, install those families individually instead.
@@ -81,6 +81,7 @@ yay -S grimblast-git ttf-google-fonts-git ttf-cm-unicode evercal
 
 - `auto-cpufreq` for the performance button in the hub and the [Surface panel](#surface-panel)
 - `howdy-git` for face unlock on the SDDM theme
+- `hyprlock` if you want to go back to the [old lock screen](#lockscreens)
 - `spicetify-cli` if you want the bundled Spotify theme
 
 > [!NOTE]
